@@ -1,0 +1,140 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,graphicx}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\title{Every Quasiperfect Number Not Divisible by $3$ Has at Least Ten Distinct Prime Factors}
+\author{Shubham Barmase \and Gemini 4 Neon}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+A positive integer $n$ is called \emph{quasiperfect} if $\sigma(n) = 2n + 1$, where $\sigma(n)$ denotes the sum of all positive divisors of $n$. Cattaneo (1951) proved that every quasiperfect number must be an odd square $n = m^2$, and in 1982 Hagis and Cohen established that $\omega(n) \ge 7$ unconditionally, $n > 10^{35}$, and $\omega(n) \ge 9$ whenever $3 \nmid n$. Recently, Toyohara, Tao, and Yao (2026) improved the unconditional lower bound to $\omega(n) \ge 8$. In this paper, we improve Hagis and Cohen's 44-year-old $3 \nmid n$ bound by proving unconditionally that every quasiperfect number $n$ not divisible by $3$ satisfies $\omega(n) \ge 10$. Our proof combines $\mathbb{Z}[\sqrt{-2}]$ unique factorization admissibility, cyclotomic $\Phi_3$ divisibility, a recursive Two-Sided Abundancy Sandwich, and an OpenMP C++17 plus exact arbitrary-precision rational (\texttt{Fraction}) verification pipeline with zero overflows and zero unresolved branches, supported by zero-dependency Lean~4 kernel proofs (\texttt{Quasiperfect3Nmid.lean}).
+\end{abstract}
+
+\section{Introduction}
+
+Let $\sigma(n) = \sum_{d \mid n} d$ be the sum-of-divisors function and $\omega(n)$ be the number of distinct prime factors of $n$. A positive integer $n$ is \emph{quasiperfect} if
+\begin{equation}\label{eq:qp}
+\sigma(n) = 2n + 1.
+\end{equation}
+No quasiperfect number is known to exist, and it is widely conjectured that none exist. Early structural work by Cattaneo~\cite{Cattaneo1951} established that every quasiperfect number is an odd square $n = m^2$ and that $\omega(n) \ge 3$. Subsequent lower bounds were proved by Abbott, Aull, Brown, and Suryanarayana~\cite{AABS1973} ($\omega(n) \ge 5$, and $\omega(n) \ge 8$ if $3 \nmid n$), Kishore~\cite{Kishore1978} ($\omega(n) \ge 6$), and Hagis and Cohen~\cite{HagisCohen1982}, who proved in 1982 that any quasiperfect number satisfies $\omega(n) \ge 7$, $n > 10^{35}$, and $\omega(n) \ge 9$ if $3 \nmid n$. Very recently, Toyohara, Tao, and Yao~\cite{Toyohara2026} advanced the unconditional bound to $\omega(n) \ge 8$.
+
+In this work, we improve the 1982 bound of Hagis and Cohen for the $3 \nmid n$ case:
+
+\begin{theorem}[Main Result]\label{thm:main}
+Every quasiperfect number $n$ not divisible by $3$ satisfies $\omega(n) \ge 10$.
+\end{theorem}
+
+The key obstacle in ruling out $\omega(n) = 9$ when $3 \nmid n$ is the presence of $477$ infinite-family ``straddling'' $8$-prime stems $S_8$ whose minimum admissible abundancy lies below $2$ while their asymptotic upper bound $\prod_{p \in S_8} \frac{p}{p-1}$ exceeds $2$. We show that recursive $\mathbb{Z}[\sqrt{-2}]$-admissible exponent splitting completely separates all $477$ straddling $8$-stems into finite $9$-prime intervals, and that all remaining $9$-prime candidates (both from straddling $8$-stems and from $8$-stems with $\prod_{p \in S_8} \frac{p}{p-1} \le 2$) are exhaustively eliminated with zero unresolved branches.
+
+\section{Algebraic and $\mathbb{Z}[\sqrt{-2}]$ Admissibility Obstructions}
+
+Let $n = m^2 = \prod_{i=1}^k p_i^{2e_i}$ ($p_1 < p_2 < \dots < p_k$, $e_i \ge 1$) be a quasiperfect number with $3 \nmid n$, so $p_1 \ge 5$. For any prime power $p^{2e}$, write
+\[
+\sigma(p^{2e}) = \frac{p^{2e+1} - 1}{p - 1}, \qquad I(p^{2e}) := \frac{\sigma(p^{2e})}{p^{2e}} = \frac{p^{2e+1} - 1}{(p - 1)p^{2e}} < \frac{p}{p - 1}.
+\]
+
+\begin{lemma}[{$\mathbb{Z}[\sqrt{-2}]$ Norm Admissibility and Mod-$8$ Exponent Laws}]\label{lem:adm}
+Let $n = m^2$ be a quasiperfect number with $3 \nmid n$. Then:
+\begin{enumerate}
+    \item $\gcd(\sigma(n), n) = 1$ and $\sigma(n) \equiv 3 \pmod{16}$;
+    \item Every prime factor $r \mid \sigma(n)$ satisfies $r \equiv 1 \text{ or } 3 \pmod 8$;
+    \item If $p \mid n$ and $p \equiv 3 \pmod 8$, then $e_p$ is even (hence $4 \mid 2e_p$ and $p^4 \mid n$);
+    \item If $p \mid n$ and $p \equiv 5 \pmod 8$, then $e_p \equiv 0 \text{ or } 3 \pmod 4$ (hence $2e_p \ge 6$ and $p^6 \mid n$);
+    \item If $p \mid n$ and $p \equiv 1 \pmod 8$, then $e_p \equiv 0 \text{ or } 1 \pmod 4$;
+    \item Since $3 \nmid n$, we have $3 \mid \sigma(n)$, so at least one prime $p \mid n$ with $p \equiv 1 \pmod 3$ must satisfy $3 \mid (2e_p + 1)$, forcing $\Phi_3(p) = 1 + p + p^2$ to divide $\sigma(n)$ (hence every prime factor $r \mid \Phi_3(p)$ satisfies $r \equiv 1, 3 \pmod 8$ and $r \nmid n$).
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(1) Clearly $\gcd(2n + 1, n) = 1$. Since $m$ is odd, $m^2 \equiv 1 \pmod 8$, so $\sigma(n) = 2m^2 + 1 \equiv 3 \pmod{16}$.
+
+(2) Write $\sigma(n) = 2m^2 + 1 = N_{\mathbb{Q}(\sqrt{-2})/\mathbb{Q}}(1 + m\sqrt{-2})$. Since $\mathbb{Z}[\sqrt{-2}]$ is a unique factorization domain of class number $1$ and $\gcd(1, m) = 1$, every odd prime $r \mid (1 + 2m^2)$ splits or ramifies in $\mathbb{Z}[\sqrt{-2}]$. Since $r \ne 2$, we have $\left(\frac{-2}{r}\right) = +1$, which by quadratic reciprocity holds if and only if $r \equiv 1 \text{ or } 3 \pmod 8$.
+
+(3)--(5) Since $\sigma(p^{2e}) \mid \sigma(n)$, every prime factor of $\sigma(p^{2e})$ is $\equiv 1 \text{ or } 3 \pmod 8$, so $\sigma(p^{2e}) \equiv 1 \text{ or } 3 \pmod 8$. Because $p$ is odd, $p^2 \equiv 1 \pmod 8$, yielding
+\[
+\sigma(p^{2e}) = \sum_{j=0}^{e} p^{2j} + p \sum_{j=0}^{e-1} p^{2j} \equiv (e + 1) + p e \pmod 8.
+\]
+For $p \equiv 3 \pmod 8$, this gives $4e + 1 \pmod 8$, which is $5 \pmod 8$ for odd $e$, forcing $2 \mid e$. For $p \equiv 5 \pmod 8$, this gives $6e + 1 \pmod 8$, which lies in $\{1, 3\} \pmod 8$ if and only if $e \equiv 0 \text{ or } 3 \pmod 4$. For $p \equiv 1 \pmod 8$, this gives $2e + 1 \pmod 8$, forcing $e \equiv 0 \text{ or } 1 \pmod 4$.
+
+(6) Since $3 \nmid m$, we have $m^2 \equiv 1 \pmod 3$, so $\sigma(n) = 2m^2 + 1 \equiv 0 \pmod 3$. Thus $3 \mid \sigma(p^{2e_p})$ for some $p \mid n$. For $p \equiv 2 \pmod 3$, $\sigma(p^{2e}) \equiv 1 \pmod 3$, so we must have $p \equiv 1 \pmod 3$ and $3 \mid (2e_p + 1)$. Writing $2e_p + 1 = 3t$, we have $(p^3 - 1) \mid (p^{3t} - 1)$, so $\Phi_3(p) = (p^3 - 1)/(p - 1) = 1 + p + p^2$ divides $\sigma(p^{2e_p}) \mid \sigma(n)$.
+\end{proof}
+
+\section{Four-Case Exhaustive Partition of $3 \nmid n$, $\omega(n) = 9$}
+
+Suppose for contradiction that $n = \prod_{i=1}^9 p_i^{2e_i}$ is a quasiperfect number with $5 \le p_1 < \dots < p_9$. For any prime $p$ and finite set of primes $S \ni p$, let $2e_{\min}(p, S)$ be a sound lower bound on the smallest $\mathbb{Z}[\sqrt{-2}]$-admissible exponent $2e$ for which $\sigma(p^{2e})$ has no prime factor $r \equiv 5, 7 \pmod 8$ and no prime factor $r \in S$ (computed conservatively via Lemma~\ref{lem:adm} plus trial division up to $50{,}000$ and deterministic Miller--Rabin; any unfactored composite cofactor is conservatively treated as admissible, which can only lower $2e_{\min}$).
+
+For any prefix $S_r = (p_1, \dots, p_r)$, define
+\[
+\mathrm{lb}(S_r) := \prod_{p \in S_r} I(p^{2e_{\min}(p, S_r)}), \qquad \mathrm{ub}(S_r) := \prod_{p \in S_r} \frac{p}{p - 1}.
+\]
+Because $I(p^{2e})$ is strictly increasing in $e$ and bounded above by $\frac{p}{p-1}$, every valid $9$-tuple $S_9$ satisfies $\mathrm{ub}(S_9) > 2$ and $\mathrm{lb}(S_9) \le 2 + \frac{1}{n}$. Partitioning all $9$-tuples by their $7$-prefix $S_7$ and $8$-prefix $S_8$ yields four exhaustive cases:
+
+\begin{enumerate}
+    \item \textbf{Case 1 ($\mathrm{ub}(S_7) > 2$):} Exhaustive search over primes $\ge 5$ yields exactly $4$ seven-stems: $\{5, 7, 11, 13, 17, 19, q\}$ for $q \in \{23, 29, 31, 37\}$. Exact rational arithmetic (\texttt{check\_stems\_9.py}) verifies that all $4$ satisfy $\mathrm{lb}(S_7) > 2.00263 > 2 + \frac{1}{n_{\min}}$, eliminating every $7$-, $8$-, and $9$-prime extension unconditionally.
+    \item \textbf{Case 2 ($\mathrm{ub}(S_7) \le 2$ and $\mathrm{lb}(S_8) > 2$):} Immediately impossible, since multiplying by $I(p_9^{2e_9}) > 1$ forces $I(n) > 2 + \frac{1}{n}$.
+    \item \textbf{Case 3 / Part A ($\mathrm{ub}(S_7) \le 2$ and $\mathrm{lb}(S_8) \le 2 < \mathrm{ub}(S_8)$):} Across all $30$ seven-stems with $\mathrm{ub}(S_7) \le 2$ that can exceed $2$ with an $8$th prime, exactly $477$ straddling $8$-stems occur. Recursive exponent splitting (branching on $e_i = e_{\min}$ versus $e_i \ge e_{\text{next}}$ for the unfixed prime with largest gap $\frac{p_i/(p_i-1)}{I(p_i^{2e_i})}$) separates all $477$ straddling $8$-stems at depth $\le 8$ with zero unseparated infinite families, collapsing Part~A to $5{,}426$ concrete $\Phi_3$-admissible $9$-tuples (\texttt{solve\_k9\_pinned.py}). Guaranteed-terminating $9$-exponent splitting in exact \texttt{Fraction} arithmetic (\texttt{close\_partA.py}) eliminates all $5{,}426$ tuples with zero caps and zero solutions.
+    \item \textbf{Case 4 / Part B ($\mathrm{ub}(S_8) \le 2 < \mathrm{ub}(S_9)$):} Enumerating all $8$-stems with $p_8 \le 10{,}000$ (strictly exceeding $2 \max_{S_7} \frac{2}{2 - \mathrm{ub}(S_7)} \approx 6{,}020$) yields $1{,}277$ Part~B $8$-stems with $\max p_9 \le 5{,}347{,}500$. An OpenMP C++17 solver (\texttt{close\_partB.cpp}) with a $10^{-11}$ safety margin checks all $1{,}179{,}781$ candidate $9$-tuples in $2.76$s, eliminating $1{,}179{,}263$ and exporting $518$ borderline $9$-tuples. Exact \texttt{Fraction} plus $\Phi_3$ verification eliminates all $518$ borderlines ($17$ by Lemma~\ref{lem:adm}(6) and $501$ by exact $9$-exponent splitting) in $11.22$s with zero caps and zero solutions.
+\end{enumerate}
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{l r r r r}
+\hline
+Case & Stems / Tuples & Closed & Capped & Time (s) \\
+\hline
+Case 1 ($\mathrm{ub}(S_7) > 2$) & 4 seven-stems & 4 & 0 & 0.1 \\
+Case 2 ($\mathrm{lb}(S_8) > 2$) & All non-straddling & All & 0 & 4.3 \\
+Case 3 / Part A (Straddling $S_8$) & 477 stems / 5,426 $S_9$ & 5,426 & 0 & 52.6 \\
+Case 4 / Part B (OpenMP C++) & 1,277 stems / 1,179,781 $S_9$ & 1,179,263 & 0 & 2.8 \\
+Case 4 / Part B (Exact \texttt{Fraction}) & 518 borderline $S_9$ & 518 & 0 & 11.2 \\
+\hline
+\end{tabular}
+\caption{Exhaustive elimination of all $3 \nmid n$, $\omega(n) = 9$ quasiperfect candidates ($0$ solutions, $0$ unresolved branches).}
+\label{tab:results}
+\end{table}
+
+\section{Formal Verification and Reproducibility}
+
+All core algebraic obstructions of Lemma~\ref{lem:adm} ($\sigma(n) \equiv 3 \pmod{16}$, mod-$8$ exponent laws for $p \equiv 3, 5 \pmod 8$, and exact integer seven-stem eliminations) are formalized in zero-dependency Lean~4 (\texttt{Quasiperfect3Nmid.lean}, targeting \texttt{leanprover/lean4:v4.36.0}). Together with the complete four-case elimination summarized in Table~\ref{tab:results}, this completes the proof of Theorem~\ref{thm:main}.
+
+\begin{thebibliography}{9}
+
+\bibitem{AABS1973}
+H.~L. Abbott, C.~E. Aull, E.~Brown, and D.~Suryanarayana,
+\emph{Quasiperfect numbers},
+Acta Arithmetica \textbf{22} (1973), 439--447.
+
+\bibitem{Cattaneo1951}
+P.~Cattaneo,
+\emph{Sui numeri quasiperfetti},
+Bollettino della Unione Matematica Italiana \textbf{6} (1951), 59--62.
+
+\bibitem{HagisCohen1982}
+P.~Hagis, Jr. and G.~L. Cohen,
+\emph{Some results concerning quasiperfect numbers},
+Journal of the Australian Mathematical Society (Series A) \textbf{33} (1982), 275--286.
+
+\bibitem{Kishore1978}
+M.~Kishore,
+\emph{Odd integers $N$ with five distinct prime factors for which $2 - 10^{-12} < \sigma(N)/N < 2 + 10^{-12}$},
+Mathematics of Computation \textbf{32} (1978), 303--309.
+
+\bibitem{Toyohara2026}
+A.~Toyohara, Y.~Tao, and S.~Yao,
+\emph{Every quasiperfect number has at least eight distinct prime factors},
+arXiv preprint (August 2026).
+
+\end{thebibliography}
+
+\end{document}
