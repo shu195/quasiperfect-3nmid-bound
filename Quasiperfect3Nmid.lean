@@ -13,14 +13,10 @@ namespace Quasiperfect3Nmid
     For any odd integer m, 2 * m^2 + 1 == 3 (mod 16). -/
 theorem sigma_mod_16 (m : Int) (hm : m % 2 = 1) :
     (2 * m * m + 1) % 16 = 3 := by
-  have h : m = 2 * (m / 2) + 1 := by omega
-  have hq : m / 2 = 2 * ((m / 2) / 2) + (m / 2) % 2 := by omega
   have h1 : (m * m) % 8 = 1 := by
+    rw [Int.mul_emod]
     have r : m % 8 = 1 ∨ m % 8 = 3 ∨ m % 8 = 5 ∨ m % 8 = 7 := by omega
-    rcases r with h0 | h0 | h0 | h0 <;>
-    · have hk : m = 8 * (m / 8) + m % 8 := by omega
-      rw [hk, h0]
-      omega
+    rcases r with h0 | h0 | h0 | h0 <;> rw [h0] <;> decide
   have h2 : (2 * (m * m) + 1) % 16 = 3 := by omega
   have h3 : 2 * m * m = 2 * (m * m) := Int.mul_assoc 2 m m
   rw [h3]
